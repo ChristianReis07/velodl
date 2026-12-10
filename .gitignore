@@ -1,0 +1,19 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+dist-ssr/
+
+# Tauri & Rust build artifacts
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/.cargo/config.toml
+
+# Large downloaded/generated binaries (fetched via scripts/fetch-binaries.ps1 or published in Releases)
+src-tauri/resources/bin/*.exe
+installer/*.exe
+
+# Logs and OS files
+*.log
+*.local
+.DS_Store
+Thumbs.db

@@ -1,0 +1,243 @@
+:root {
+  color-scheme: dark light;
+}
+
+:root[data-mantine-color-scheme="dark"] {
+  --velo-canvas: #16191d;
+  --velo-surface: #1e2329;
+  --velo-well: #111418;
+  --velo-hover: #252b34;
+  --velo-border: #2b313b;
+  --velo-border-subtle: #242932;
+  --velo-ink: #eef2f6;
+  --velo-muted: #8b95a3;
+  --velo-accent: #3b82f6;
+  --velo-accent-hover: #2563eb;
+  --velo-pill-bg: #262c36;
+  --velo-pill-ink: #d5dde7;
+  --velo-thumb-bg: #12151a;
+  --velo-deck-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-mantine-color-scheme="light"] {
+  --velo-canvas: #eceff3;
+  --velo-surface: #f8fafc;
+  --velo-well: #e2e7ee;
+  --velo-hover: #eef2f6;
+  --velo-border: #cfd7e2;
+  --velo-border-subtle: #dce2eb;
+  --velo-ink: #141920;
+  --velo-muted: #5a6577;
+  --velo-accent: #1d4ed8;
+  --velo-accent-hover: #1e40af;
+  --velo-pill-bg: #e5eaf1;
+  --velo-pill-ink: #2b3544;
+  --velo-thumb-bg: #dfe5ee;
+  --velo-deck-shadow: 0 10px 26px rgba(20, 25, 32, 0.07);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--velo-canvas);
+  color: var(--velo-ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.velo-shell {
+  min-height: 100vh;
+  background-color: var(--velo-canvas);
+  padding: 20px 24px 36px;
+}
+
+.velo-container {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.velo-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero element: Precision Ingest Deck */
+.velo-deck {
+  background-color: var(--velo-surface);
+  border: 1px solid var(--velo-border);
+  border-radius: 14px;
+  box-shadow: var(--velo-deck-shadow);
+  overflow: hidden;
+}
+
+.velo-deck-body {
+  padding: 18px;
+}
+
+.velo-deck-input .mantine-TextInput-input {
+  height: 52px;
+  font-size: 15px;
+  background-color: var(--velo-well);
+  border: 1px solid var(--velo-border);
+  border-radius: 8px;
+  color: var(--velo-ink);
+  padding-left: 42px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.velo-deck-input .mantine-TextInput-input::placeholder {
+  color: var(--velo-muted);
+  opacity: 0.85;
+}
+
+.velo-deck-input .mantine-TextInput-input:focus {
+  border-color: var(--velo-accent);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.velo-deck-preview {
+  border-top: 1px solid var(--velo-border-subtle);
+  background-color: var(--velo-well);
+  padding: 12px 18px;
+}
+
+/* Unified Transfer Ledger */
+.velo-ledger {
+  background-color: var(--velo-surface);
+  border: 1px solid var(--velo-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.velo-row {
+  padding: 14px 16px;
+  transition: background-color 120ms ease;
+}
+
+.velo-row + .velo-row {
+  border-top: 1px solid var(--velo-border-subtle);
+}
+
+.velo-row:hover {
+  background-color: var(--velo-hover);
+}
+
+.velo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background-color: var(--velo-pill-bg);
+  color: var(--velo-pill-ink);
+  border: 1px solid var(--velo-border-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.velo-row-progress-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--velo-well);
+  overflow: hidden;
+}
+
+.velo-row-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 160ms linear;
+}
+
+.velo-progress-indeterminate {
+  width: 38%;
+  animation: velo-slide 1.25s ease-in-out infinite;
+}
+
+@keyframes velo-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.velo-log-box {
+  margin-top: 10px;
+  border: 1px solid var(--velo-border-subtle);
+  border-radius: 8px;
+  background-color: var(--velo-well);
+}
+
+.velo-log-code {
+  font-family: "IBM Plex Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--velo-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 10px 12px;
+  margin: 0;
+}
+
+.velo-mono {
+  font-family: "IBM Plex Mono", "Cascadia Code", Consolas, monospace;
+}
+
+/* Focus visibility & reduced motion */
+:focus-visible {
+  outline: 2px solid var(--velo-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .velo-row-progress-fill,
+  .velo-deck-input .mantine-TextInput-input,
+  .velo-row {
+    transition: none;
+  }
+  .velo-progress-indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.65;
+  }
+}
+
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 149, 163, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 149, 163, 0.48);
+}
+
+@media (max-width: 640px) {
+  .velo-shell {
+    padding: 14px 12px 28px;
+  }
+  .velo-deck-body {
+    padding: 14px;
+  }
+  .velo-deck-preview {
+    padding: 12px 14px;
+  }
+}
