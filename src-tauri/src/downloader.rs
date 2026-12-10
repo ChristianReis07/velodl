@@ -87,6 +87,51 @@ fn is_processing_line(line: &str) -> bool {
         || line.contains("[EmbedThumbnail]")
 }
 
+const CP1252_80_TO_9F: [char; 32] = [
+    '\u{20AC}', '\u{FFFD}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}', '\u{2021}',
+    '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{FFFD}', '\u{017D}', '\u{FFFD}',
+    '\u{FFFD}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}',
+    '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{FFFD}', '\u{017E}', '\u{0178}',
+];
+
+/// Decodes a line from yt-dlp stdout/stderr, accepting UTF-8 or falling back
+/// to Windows-1252 so non-UTF-8 bytes (e.g. accented uploader/title names)
+/// never cause `BufReader::lines()` to fail and drop the pipe.
+pub fn decode_output_line(raw: &[u8]) -> String {
+    let trimmed = raw
+        .strip_suffix(b"\n")
+        .unwrap_or(raw);
+    let trimmed = trimmed
+        .strip_suffix(b"\r")
+        .unwrap_or(trimmed);
+
+    if let Ok(utf8) = std::str::from_utf8(trimmed) {
+        return utf8.to_string();
+    }
+
+    let mut out = String::with_capacity(trimmed.len());
+    for &b in trimmed {
+        match b {
+            0x00..=0x7F => out.push(b as char),
+            0x80..=0x9F => out.push(CP1252_80_TO_9F[(b - 0x80) as usize]),
+            0xA0..=0xFF => out.push(char::from(b)),
+        }
+    }
+    out
+}
+
+async fn read_raw_line<R: tokio::io::AsyncBufRead + Unpin>(
+    reader: &mut R,
+    buf: &mut Vec<u8>,
+) -> std::io::Result<Option<String>> {
+    buf.clear();
+    let n = reader.read_until(b'\n', buf).await?;
+    if n == 0 {
+        return Ok(None);
+    }
+    Ok(Some(decode_output_line(buf)))
+}
+
 pub struct DownloadManager {
     tasks: Arc<Mutex<Vec<DownloadTask>>>,
     active_pids: Arc<Mutex<HashMap<String, u32>>>,
@@ -223,12 +268,15 @@ impl DownloadManager {
 
         let mut cmd = Command::new(ytdlp);
         cmd.args([
+            "--encoding",
+            "utf-8",
             "--dump-single-json",
             "--no-playlist",
             "--skip-download",
             "--no-warnings",
             trimmed,
-        ]);
+        ])
+        .stdin(Stdio::null());
         apply_no_window(&mut cmd);
 
         let output = cmd
@@ -395,6 +443,8 @@ impl DownloadManager {
                 }
             }
 
+            args.push("--encoding".into());
+            args.push("utf-8".into());
             args.push("--windows-filenames".into());
             args.push("--newline".into());
             args.push("--progress".into());
@@ -420,6 +470,7 @@ impl DownloadManager {
 
             let mut cmd = Command::new(&ytdlp);
             cmd.args(&args)
+                .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
             apply_no_window(&mut cmd);
@@ -451,9 +502,10 @@ impl DownloadManager {
 
             let stdout_handle = tokio::spawn(async move {
                 if let Some(out) = stdout {
-                    let mut reader = BufReader::new(out).lines();
+                    let mut reader = BufReader::new(out);
+                    let mut buf = Vec::new();
                     let mut last_emit = Instant::now() - Duration::from_millis(200);
-                    while let Ok(Some(line)) = reader.next_line().await {
+                    while let Ok(Some(line)) = read_raw_line(&mut reader, &mut buf).await {
                         if let Some((title, uploader, thumbnail, duration)) = parse_meta_line(&line) {
                             update_and_emit(&app_out, &tasks_out, &id_out, |t| {
                                 if let Some(ttl) = title {
@@ -527,8 +579,9 @@ impl DownloadManager {
 
             let stderr_handle = tokio::spawn(async move {
                 if let Some(err) = stderr {
-                    let mut reader = BufReader::new(err).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
+                    let mut reader = BufReader::new(err);
+                    let mut buf = Vec::new();
+                    while let Ok(Some(line)) = read_raw_line(&mut reader, &mut buf).await {
                         let trimmed = line.trim().to_string();
                         if trimmed.is_empty() {
                             continue;
@@ -715,5 +768,20 @@ mod tests {
         assert!(is_valid_url("http://youtu.be/jNQXAC9IVRw"));
         assert!(!is_valid_url("not a url"));
         assert!(!is_valid_url("   "));
+    }
+
+    #[test]
+    fn test_decode_output_line() {
+        assert_eq!(
+            decode_output_line("VELODL_META:Davy Jones|||João de Senzi\r\n".as_bytes()),
+            "VELODL_META:Davy Jones|||João de Senzi"
+        );
+        // Raw Windows-1252 byte 0xE3 ('ã') and 0x80 ('€') / 0x93 ('“')
+        assert_eq!(
+            decode_output_line(b"VELODL_META:Davy Jones|||Jo\xe3o de Senzi\r\n"),
+            "VELODL_META:Davy Jones|||João de Senzi"
+        );
+        assert_eq!(decode_output_line(b"\x80 \x93ok\x94\n"), "€ “ok”");
+        assert_eq!(decode_output_line(b"\r\n"), "");
     }
 }
