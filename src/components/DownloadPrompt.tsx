@@ -1,12 +1,10 @@
+import { memo } from "react";
 import {
-  ActionIcon,
   Box,
   Button,
   Group,
   Loader,
-  SegmentedControl,
   Select,
-  Stack,
   TextInput,
   Tooltip,
 } from "@mantine/core";
@@ -41,7 +39,7 @@ interface DownloadPromptProps {
   onClear: () => void;
 }
 
-export function DownloadPrompt({
+export const DownloadPrompt = memo(function DownloadPrompt({
   url,
   onUrlChange,
   mode,
@@ -59,138 +57,158 @@ export function DownloadPrompt({
 }: DownloadPromptProps) {
   return (
     <Box className="velo-deck">
-      <Box className="velo-deck-body">
-        <Stack gap="sm">
-          <TextInput
-            className="velo-deck-input"
-            value={url}
-            onChange={(e) => onUrlChange(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                onSubmit();
-              }
-            }}
-            placeholder="Cole um link do YouTube para baixar"
-            aria-label="Link do vídeo do YouTube"
-            leftSection={
-              inspecting ? (
-                <Loader size={16} color="cobalt" />
-              ) : (
-                <IconLink size={17} color="var(--velo-muted)" />
-              )
+      <Box className="velo-deck-url-row">
+        <TextInput
+          className="velo-deck-input"
+          value={url}
+          onChange={(e) => onUrlChange(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              onSubmit();
             }
-            rightSectionWidth={url ? 116 : 82}
-            rightSection={
-              <Group gap={4} wrap="nowrap" pr={6}>
-                {url && (
-                  <Tooltip label="Limpar campo" withArrow>
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      size="sm"
-                      onClick={onClear}
-                      aria-label="Limpar link"
-                    >
-                      <IconX size={15} />
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-                <Button
-                  variant="default"
-                  size="xs"
-                  h={30}
-                  px={10}
-                  leftSection={<IconClipboard size={13} />}
-                  onClick={onPaste}
-                  styles={{
-                    root: {
-                      backgroundColor: "var(--velo-surface)",
-                      borderColor: "var(--velo-border)",
-                      color: "var(--velo-ink)",
-                      fontWeight: 500,
-                    },
-                  }}
-                >
-                  Colar
-                </Button>
-              </Group>
-            }
-          />
-
-          <Group justify="space-between" align="center" gap="sm" wrap="wrap">
-            <Group gap="sm" wrap="wrap" style={{ flex: 1 }}>
-              <SegmentedControl
-                size="sm"
-                value={mode}
-                onChange={(val) => onModeChange(val as DownloadMode)}
-                data={[
-                  {
-                    value: "video",
-                    label: (
-                      <Group gap={6} wrap="nowrap" justify="center">
-                        <IconMovie size={15} />
-                        <span>Vídeo</span>
-                      </Group>
-                    ),
-                  },
-                  {
-                    value: "audio",
-                    label: (
-                      <Group gap={6} wrap="nowrap" justify="center">
-                        <IconHeadphones size={15} />
-                        <span>Áudio</span>
-                      </Group>
-                    ),
-                  },
-                ]}
-              />
-
-              {mode === "video" ? (
-                <SegmentedControl
-                  size="sm"
-                  color="cobalt"
-                  value={videoFormat}
-                  onChange={(val) => onVideoFormatChange(val as DownloadFormat)}
-                  data={VIDEO_FORMATS}
-                />
-              ) : (
-                <Select
-                  size="sm"
-                  w={188}
-                  allowDeselect={false}
-                  value={audioFormat}
-                  onChange={(val) => {
-                    if (val) onAudioFormatChange(val as DownloadFormat);
-                  }}
-                  data={AUDIO_FORMATS}
-                  aria-label="Formato de áudio"
-                />
+          }}
+          placeholder="Cole o link do vídeo (YouTube, Instagram...)"
+          aria-label="Link do vídeo"
+          leftSection={
+            inspecting ? (
+              <Loader size={16} color="signal" />
+            ) : (
+              <IconLink size={16} stroke={1.5} color="var(--velo-text-muted)" />
+            )
+          }
+          rightSectionWidth={url ? 156 : 124}
+          rightSection={
+            <Group gap={4} wrap="nowrap" pr={8}>
+              {url && (
+                <Tooltip label="Limpar link" withArrow>
+                  <button
+                    type="button"
+                    className="velo-icon-btn"
+                    onClick={onClear}
+                    aria-label="Limpar link"
+                  >
+                    <IconX size={16} stroke={1.5} />
+                  </button>
+                </Tooltip>
               )}
+              <button
+                type="button"
+                className="velo-paste-btn"
+                onClick={onPaste}
+              >
+                <IconClipboard size={16} stroke={1.5} />
+                <span>Colar</span>
+                <kbd className="velo-keycap">Ctrl V</kbd>
+              </button>
             </Group>
+          }
+        />
+      </Box>
 
-            <Button
-              size="sm"
-              h={36}
-              px={18}
-              fw={600}
-              loading={submitting}
-              leftSection={<IconDownload size={16} />}
-              onClick={onSubmit}
-              styles={{
-                root: {
-                  backgroundColor: "var(--velo-accent)",
-                  color: "#FFFFFF",
-                },
-              }}
+      <Box className="velo-deck-controls">
+        <Group justify="space-between" align="center" gap={12} wrap="wrap">
+          <Group gap={12} wrap="wrap" style={{ flex: 1 }}>
+            <div
+              className="velo-mode-rail"
+              role="radiogroup"
+              aria-label="Modo de download"
             >
-              {mode === "video" ? "Baixar vídeo" : "Baixar áudio"}
-            </Button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "video"}
+                className={
+                  mode === "video"
+                    ? "velo-mode-btn velo-mode-btn--active"
+                    : "velo-mode-btn"
+                }
+                onClick={() => onModeChange("video")}
+              >
+                <IconMovie size={16} stroke={1.5} />
+                <span>Vídeo</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "audio"}
+                className={
+                  mode === "audio"
+                    ? "velo-mode-btn velo-mode-btn--active"
+                    : "velo-mode-btn"
+                }
+                onClick={() => onModeChange("audio")}
+              >
+                <IconHeadphones size={16} stroke={1.5} />
+                <span>Áudio</span>
+              </button>
+            </div>
+
+            {mode === "video" ? (
+              <div
+                className="velo-preset-group"
+                role="radiogroup"
+                aria-label="Resolução de vídeo"
+              >
+                {VIDEO_FORMATS.map((fmt) => {
+                  const active = videoFormat === fmt.value;
+                  return (
+                    <button
+                      key={fmt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={
+                        active
+                          ? "velo-preset-btn velo-preset-btn--active"
+                          : "velo-preset-btn"
+                      }
+                      onClick={() => onVideoFormatChange(fmt.value)}
+                    >
+                      {active && (
+                        <span
+                          className="velo-led"
+                          style={{ backgroundColor: "var(--velo-accent)" }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{fmt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <Select
+                className="velo-select"
+                size="sm"
+                w={176}
+                allowDeselect={false}
+                value={audioFormat}
+                onChange={(val) => {
+                  if (val) onAudioFormatChange(val as DownloadFormat);
+                }}
+                data={AUDIO_FORMATS}
+                aria-label="Formato de áudio"
+              />
+            )}
           </Group>
-        </Stack>
+
+          <Button
+            className="velo-btn-primary"
+            size="sm"
+            h={36}
+            px={16}
+            fw={500}
+            loading={submitting}
+            leftSection={<IconDownload size={16} stroke={1.5} />}
+            onClick={onSubmit}
+          >
+            {mode === "video" ? "Baixar vídeo" : "Baixar áudio"}
+          </Button>
+        </Group>
       </Box>
 
       <VideoPreviewCard info={videoInfo} loading={inspecting} />
     </Box>
   );
-}
+});

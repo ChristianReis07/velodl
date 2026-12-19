@@ -1,0 +1,53 @@
+name: Release VeloDL
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish-tauri:
+    permissions:
+      contents: write
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Fetch yt-dlp and FFmpeg binaries
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\scripts\fetch-binaries.ps1
+
+      - name: Build and publish release with updater artifacts
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'VeloDL v__VERSION__'
+          releaseBody: 'Instalador NSIS para Windows e manifesto de atualização automática (`latest.json`).'
+          releaseDraft: false
+          prerelease: false
+          args: '--bundles nsis'
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true

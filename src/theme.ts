@@ -1,46 +1,46 @@
 import { createTheme, type MantineColorsTuple } from "@mantine/core";
 
-const cobalt: MantineColorsTuple = [
-  "#EFF6FF",
-  "#DBEAFE",
-  "#BFDBFE",
-  "#93C5FD",
-  "#60A5FA",
-  "#3B82F6",
-  "#2563EB",
-  "#1D4ED8",
-  "#1E40AF",
-  "#1E3A8A",
+const signal: MantineColorsTuple = [
+  "#FFF3ED",
+  "#FFE2D4",
+  "#FFC1A6",
+  "#FF9A70",
+  "#FF733B",
+  "#FF5412",
+  "#D93D00",
+  "#B53200",
+  "#8F2800",
+  "#6B1E00",
 ];
 
 export const velodlTheme = createTheme({
-  primaryColor: "cobalt",
-  primaryShade: { light: 7, dark: 5 },
+  primaryColor: "signal",
+  primaryShade: { light: 6, dark: 5 },
   defaultRadius: "sm",
   radius: {
-    xs: "5px",
-    sm: "8px",
-    md: "10px",
-    lg: "14px",
-    xl: "18px",
+    xs: "0px",
+    sm: "2px",
+    md: "2px",
+    lg: "2px",
+    xl: "2px",
   },
   fontFamily:
-    "'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif",
+    "'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif",
   fontFamilyMonospace:
     "'IBM Plex Mono', 'Cascadia Code', Consolas, monospace",
   colors: {
-    cobalt,
+    signal,
     dark: [
-      "#EEF2F6",
-      "#C5CEDB",
-      "#8B95A3",
-      "#646E7D",
-      "#2B313B",
-      "#262C36",
-      "#1E2329",
-      "#16191D",
-      "#111418",
-      "#0C0E11",
+      "#ECEAE4",
+      "#C9C6BD",
+      "#A8A69E",
+      "#8C8A82",
+      "#3A3A35",
+      "#22221F",
+      "#181816",
+      "#111110",
+      "#0B0B0A",
+      "#050504",
     ],
   },
   components: {
@@ -54,19 +54,19 @@ export const velodlTheme = createTheme({
         radius: "sm",
       },
     },
-    Select: {
+    NumberInput: {
       defaultProps: {
         radius: "sm",
       },
     },
-    SegmentedControl: {
+    Select: {
       defaultProps: {
         radius: "sm",
       },
     },
     Modal: {
       defaultProps: {
-        radius: "lg",
+        radius: "sm",
       },
     },
   },

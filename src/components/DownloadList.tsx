@@ -1,13 +1,6 @@
-import { useMemo, useState } from "react";
-import {
-  Box,
-  Button,
-  Group,
-  SegmentedControl,
-  Stack,
-  Text,
-} from "@mantine/core";
-import { IconCheck, IconDownload, IconTrash } from "@tabler/icons-react";
+import { memo, useMemo, useState } from "react";
+import { Box, Group, Stack, Text } from "@mantine/core";
+import { IconTrash } from "@tabler/icons-react";
 import type { DownloadTask } from "../types";
 import { DownloadCard } from "./DownloadCard";
 
@@ -23,7 +16,7 @@ interface DownloadListProps {
   onOpenFile: (path: string) => void;
 }
 
-export function DownloadList({
+export const DownloadList = memo(function DownloadList({
   tasks,
   onCancel,
   onRetry,
@@ -34,107 +27,142 @@ export function DownloadList({
 }: DownloadListProps) {
   const [filter, setFilter] = useState<FilterTab>("all");
 
-  const activeCount = useMemo(
-    () =>
-      tasks.filter(
-        (t) =>
-          t.status === "queued" ||
-          t.status === "preparing" ||
-          t.status === "downloading" ||
-          t.status === "processing"
-      ).length,
-    [tasks]
-  );
+  const { activeCount, completedCount, finishableCount, filteredTasks } =
+    useMemo(() => {
+      let active = 0;
+      let completed = 0;
+      let finishable = 0;
+      const filtered: DownloadTask[] = [];
 
-  const completedCount = useMemo(
-    () => tasks.filter((t) => t.status === "completed").length,
-    [tasks]
-  );
+      for (const task of tasks) {
+        const isActive =
+          task.status === "queued" ||
+          task.status === "preparing" ||
+          task.status === "downloading" ||
+          task.status === "processing";
 
-  const finishableCount = useMemo(
-    () =>
-      tasks.filter(
-        (t) =>
-          t.status === "completed" ||
-          t.status === "cancelled" ||
-          t.status === "error"
-      ).length,
-    [tasks]
-  );
+        if (isActive) {
+          active += 1;
+        } else {
+          finishable += 1;
+          if (task.status === "completed") {
+            completed += 1;
+          }
+        }
 
-  const filteredTasks = useMemo(() => {
-    if (filter === "active") {
-      return tasks.filter(
-        (t) =>
-          t.status === "queued" ||
-          t.status === "preparing" ||
-          t.status === "downloading" ||
-          t.status === "processing"
-      );
-    }
-    if (filter === "completed") {
-      return tasks.filter((t) => t.status === "completed");
-    }
-    return tasks;
-  }, [tasks, filter]);
+        if (
+          filter === "all" ||
+          (filter === "active" && isActive) ||
+          (filter === "completed" && task.status === "completed")
+        ) {
+          filtered.push(task);
+        }
+      }
+
+      return {
+        activeCount: active,
+        completedCount: completed,
+        finishableCount: finishable,
+        filteredTasks: filtered,
+      };
+    }, [tasks, filter]);
+
+  const filterOptions: { value: FilterTab; label: string; count: number }[] = [
+    { value: "all", label: "Todos", count: tasks.length },
+    { value: "active", label: "Ativos", count: activeCount },
+    { value: "completed", label: "Concluídos", count: completedCount },
+  ];
 
   return (
-    <Stack gap="xs">
-      <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-        <Group gap="md" align="center" wrap="wrap">
-          <Text fw={600} fz={14} c="var(--velo-ink)">
+    <Stack gap={12}>
+      <Group justify="space-between" align="center" wrap="wrap" gap={12}>
+        <Group gap={16} align="center" wrap="wrap">
+          <Text fw={500} fz={14} c="var(--velo-text-primary)">
             Transferências
           </Text>
 
-          <SegmentedControl
-            size="xs"
-            className="velo-tabular"
-            value={filter}
-            onChange={(v) => setFilter(v as FilterTab)}
-            data={[
-              { value: "all", label: `Todos (${tasks.length})` },
-              { value: "active", label: `Ativos (${activeCount})` },
-              { value: "completed", label: `Concluídos (${completedCount})` },
-            ]}
-          />
+          <div
+            className="velo-filter-tabs"
+            role="tablist"
+            aria-label="Filtrar transferências"
+          >
+            {filterOptions.map((opt) => {
+              const active = filter === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={
+                    active
+                      ? "velo-filter-tab velo-filter-tab--active"
+                      : "velo-filter-tab"
+                  }
+                  onClick={() => setFilter(opt.value)}
+                >
+                  <span>{opt.label}</span>
+                  <span className="velo-filter-count">{opt.count}</span>
+                </button>
+              );
+            })}
+          </div>
         </Group>
 
         {finishableCount > 0 && (
-          <Button
-            variant="subtle"
-            color="gray"
-            size="xs"
-            leftSection={<IconTrash size={14} />}
+          <button
+            type="button"
+            className="velo-btn-ghost"
             onClick={onClearCompleted}
           >
-            Limpar finalizados
-          </Button>
+            <IconTrash size={16} stroke={1.5} />
+            <span>Limpar finalizados</span>
+          </button>
         )}
       </Group>
 
       <Box className="velo-ledger">
         {filteredTasks.length === 0 ? (
-          <Box py={36} px="lg">
-            <Stack align="flex-start" gap={6} maw={480}>
-              <Group gap="xs" align="center">
-                {filter === "completed" ? (
-                  <IconCheck size={17} color="var(--velo-muted)" />
-                ) : (
-                  <IconDownload size={17} color="var(--velo-muted)" />
-                )}
-                <Text fw={600} fz={14} c="var(--velo-ink)">
+          <>
+            <Box py={32} px={20}>
+              <Stack align="flex-start" gap={4} maw={480}>
+                <Text fw={500} fz={14} c="var(--velo-text-primary)">
                   {tasks.length === 0
-                    ? "Nenhum download ainda"
+                    ? "Nenhum download na fila"
                     : "Nenhum item neste filtro"}
                 </Text>
-              </Group>
-              <Text fz={13} c="var(--velo-muted)" lh={1.5}>
-                {tasks.length === 0
-                  ? "Cole o endereço de um vídeo no campo acima, escolha entre vídeo (1080p, 720p ou 420p) ou áudio e inicie o download."
-                  : "Altere o filtro ao lado para ver as outras transferências da fila."}
-              </Text>
-            </Stack>
-          </Box>
+                <Text fz={13} c="var(--velo-text-muted)" lh={1.5}>
+                  {tasks.length === 0
+                    ? "Cole um link acima, escolha o formato e pressione Enter"
+                    : "Altere o filtro acima para ver as outras transferências"}
+                </Text>
+              </Stack>
+            </Box>
+            {tasks.length === 0 && (
+              <Box className="velo-empty-footer">
+                <Group gap={20} wrap="wrap">
+                  <Group gap={8} wrap="nowrap">
+                    <kbd className="velo-keycap">Ctrl V</kbd>
+                    <Text fz={12} c="var(--velo-text-secondary)">
+                      Colar link
+                    </Text>
+                  </Group>
+                  <Group gap={8} wrap="nowrap">
+                    <kbd className="velo-keycap">1080p / MP3</kbd>
+                    <Text fz={12} c="var(--velo-text-secondary)">
+                      Escolher formato
+                    </Text>
+                  </Group>
+                  <Group gap={8} wrap="nowrap">
+                    <kbd className="velo-keycap">Enter</kbd>
+                    <Text fz={12} c="var(--velo-text-secondary)">
+                      Iniciar captura
+                    </Text>
+                  </Group>
+                </Group>
+              </Box>
+            )}
+          </>
         ) : (
           filteredTasks.map((task) => (
             <DownloadCard
@@ -151,4 +179,4 @@ export function DownloadList({
       </Box>
     </Stack>
   );
-}
+});

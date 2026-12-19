@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Box, Group, Image, Skeleton, Stack, Text } from "@mantine/core";
 import { IconBrandYoutube } from "@tabler/icons-react";
 import type { VideoInfo } from "../types";
@@ -8,7 +9,10 @@ interface VideoPreviewCardProps {
   loading: boolean;
 }
 
-export function VideoPreviewCard({ info, loading }: VideoPreviewCardProps) {
+export const VideoPreviewCard = memo(function VideoPreviewCard({
+  info,
+  loading,
+}: VideoPreviewCardProps) {
   if (!loading && !info) {
     return null;
   }
@@ -16,11 +20,11 @@ export function VideoPreviewCard({ info, loading }: VideoPreviewCardProps) {
   if (loading) {
     return (
       <Box className="velo-deck-preview">
-        <Group gap="md" wrap="nowrap" align="center">
-          <Skeleton height={54} width={96} radius={6} />
-          <Stack gap={6} style={{ flex: 1 }}>
-            <Skeleton height={14} width="64%" />
-            <Skeleton height={11} width="32%" />
+        <Group gap={16} wrap="nowrap" align="center">
+          <Skeleton height={54} width={96} radius={0} />
+          <Stack gap={8} style={{ flex: 1 }}>
+            <Skeleton height={16} width="60%" radius={0} />
+            <Skeleton height={12} width="28%" radius={0} />
           </Stack>
         </Group>
       </Box>
@@ -33,18 +37,8 @@ export function VideoPreviewCard({ info, loading }: VideoPreviewCardProps) {
 
   return (
     <Box className="velo-deck-preview">
-      <Group gap="md" wrap="nowrap" align="center">
-        <Box
-          pos="relative"
-          w={96}
-          h={54}
-          style={{
-            flexShrink: 0,
-            borderRadius: "6px",
-            overflow: "hidden",
-            backgroundColor: "var(--velo-thumb-bg)",
-          }}
-        >
+      <Group gap={16} wrap="nowrap" align="center">
+        <Box className="velo-thumb">
           {info.thumbnail ? (
             <Image
               src={info.thumbnail}
@@ -54,63 +48,43 @@ export function VideoPreviewCard({ info, loading }: VideoPreviewCardProps) {
               fit="cover"
             />
           ) : (
-            <Box
-              w={96}
-              h={54}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <IconBrandYoutube size={22} color="var(--velo-muted)" />
+            <Box className="velo-thumb-fallback">
+              <IconBrandYoutube size={20} stroke={1.5} />
             </Box>
           )}
           {durationText && (
-            <Box
-              className="velo-tabular"
-              pos="absolute"
-              bottom={4}
-              right={4}
-              px={5}
-              py={1}
-              style={{
-                borderRadius: 4,
-                backgroundColor: "rgba(17, 20, 24, 0.88)",
-                color: "#EEF2F6",
-                fontSize: 11,
-                fontWeight: 500,
-                lineHeight: 1.3,
-              }}
-            >
-              {durationText}
-            </Box>
+            <span className="velo-thumb-duration">{durationText}</span>
           )}
         </Box>
 
-        <Stack gap={3} style={{ flex: 1, minWidth: 0 }}>
-          <Text fw={600} fz={14} lh={1.3} lineClamp={2} c="var(--velo-ink)">
+        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            fw={500}
+            fz={14}
+            lh={1.35}
+            lineClamp={2}
+            c="var(--velo-text-primary)"
+          >
             {info.title}
           </Text>
-          <Group gap="md" wrap="wrap" className="velo-tabular">
+          <Group gap={12} wrap="wrap">
             {info.uploader && (
-              <Text fz={12.5} c="var(--velo-muted)" truncate>
+              <Text fz={13} c="var(--velo-text-secondary)" truncate>
                 {info.uploader}
               </Text>
             )}
-            {durationText && (
-              <Text fz={12.5} c="var(--velo-muted)">
-                Duração {durationText}
-              </Text>
-            )}
             {info.max_height && (
-              <Box component="span" className="velo-tag">
+              <Text
+                fz={12}
+                c="var(--velo-text-muted)"
+                className="velo-mono velo-tabular"
+              >
                 Até {info.max_height}p
-              </Box>
+              </Text>
             )}
           </Group>
         </Stack>
       </Group>
     </Box>
   );
-}
+});

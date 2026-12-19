@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
-  ActionIcon,
   Box,
   Collapse,
   Group,
@@ -20,7 +19,12 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import type { DownloadTask } from "../types";
-import { formatBadgeLabel, formatDuration, statusInfo } from "../utils/format";
+import {
+  formatBadgeLabel,
+  formatDuration,
+  formatPercent,
+  statusInfo,
+} from "../utils/format";
 
 interface DownloadCardProps {
   task: DownloadTask;
@@ -31,7 +35,7 @@ interface DownloadCardProps {
   onOpenFile: (path: string) => void;
 }
 
-export function DownloadCard({
+export const DownloadCard = memo(function DownloadCard({
   task,
   onCancel,
   onRetry,
@@ -56,257 +60,255 @@ export function DownloadCard({
   const durationText = formatDuration(task.duration);
   const pct = isCompleted ? 100 : Math.max(0, Math.min(100, task.progress));
 
+  const subtitle =
+    task.uploader ||
+    (task.status === "queued"
+      ? "Aguardando vaga na fila"
+      : task.status === "preparing"
+        ? "Preparando transferência"
+        : task.status === "cancelled"
+          ? "Transferência cancelada"
+          : "Link de mídia");
+
+  const showPercent =
+    task.status === "downloading" ||
+    task.status === "processing" ||
+    isCompleted;
+
   return (
-    <Box className="velo-row">
-      <Group gap="md" wrap="nowrap" align="center">
-        <Box
-          pos="relative"
-          w={104}
-          h={58}
-          style={{
-            flexShrink: 0,
-            borderRadius: "6px",
-            overflow: "hidden",
-            backgroundColor: "var(--velo-thumb-bg)",
-          }}
-        >
+    <Box
+      className="velo-row"
+      style={{
+        borderLeftColor:
+          isRunning || task.status === "error"
+            ? statusMeta.colorVar
+            : "transparent",
+      }}
+    >
+      <Group gap={16} wrap="nowrap" align="center">
+        <Box className="velo-thumb">
           {task.thumbnail ? (
             <Image
               src={task.thumbnail}
               alt={task.title}
-              w={104}
-              h={58}
+              w={96}
+              h={54}
               fit="cover"
             />
           ) : (
-            <Box
-              w={104}
-              h={58}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <IconBrandYoutube size={22} color="var(--velo-muted)" />
+            <Box className="velo-thumb-fallback">
+              <IconBrandYoutube size={20} stroke={1.5} />
             </Box>
           )}
           {durationText && (
-            <Box
-              className="velo-tabular"
-              pos="absolute"
-              bottom={4}
-              right={4}
-              px={5}
-              py={1}
-              style={{
-                borderRadius: 4,
-                backgroundColor: "rgba(17, 20, 24, 0.88)",
-                color: "#EEF2F6",
-                fontSize: 10.5,
-                fontWeight: 500,
-                lineHeight: 1.3,
-              }}
-            >
-              {durationText}
-            </Box>
+            <span className="velo-thumb-duration">{durationText}</span>
           )}
         </Box>
 
-        <Stack gap={6} style={{ flex: 1, minWidth: 0 }}>
-          <Group justify="space-between" align="center" wrap="nowrap" gap="sm">
+        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+          <Group justify="space-between" align="center" wrap="nowrap" gap={12}>
             <Tooltip label={task.title} openDelay={450} withArrow>
-              <Text fw={600} fz={14} lh={1.3} truncate c="var(--velo-ink)">
+              <Text
+                fw={500}
+                fz={14}
+                lh={1.35}
+                truncate
+                c="var(--velo-text-primary)"
+              >
                 {task.title}
               </Text>
             </Tooltip>
 
-            <Group gap={10} wrap="nowrap" style={{ flexShrink: 0 }}>
-              <Box component="span" className="velo-tag">
+            <Group gap={12} wrap="nowrap" style={{ flexShrink: 0 }}>
+              <Text
+                fz={12}
+                c="var(--velo-text-muted)"
+                className="velo-mono velo-tabular"
+              >
                 {formatBadgeLabel(task.format)}
-              </Box>
-              <Group gap={6} wrap="nowrap">
-                <Box
-                  w={7}
-                  h={7}
-                  style={{
-                    borderRadius: "50%",
-                    backgroundColor: statusMeta.hex,
-                  }}
+              </Text>
+              <Group gap={8} wrap="nowrap">
+                <span
+                  className="velo-led"
+                  style={{ backgroundColor: statusMeta.colorVar }}
+                  aria-hidden="true"
                 />
-                <Text fz={12} fw={500} c="var(--velo-muted)">
+                <Text fz={12} fw={500} c="var(--velo-text-secondary)">
                   {statusMeta.label}
                 </Text>
               </Group>
             </Group>
           </Group>
 
-          <Group justify="space-between" align="center" wrap="nowrap" gap="md">
+          <Group justify="space-between" align="flex-start" wrap="nowrap" gap={16}>
             {task.error ? (
-              <Text fz={12.5} c="#EF4444" truncate style={{ flex: 1 }}>
+              <Text
+                fz={12}
+                lh={1.4}
+                c="var(--velo-negative)"
+                style={{ flex: 1, minWidth: 0, whiteSpace: "normal", overflowWrap: "anywhere" }}
+              >
                 {task.error}
               </Text>
             ) : (
-              <Text fz={12.5} c="var(--velo-muted)" truncate style={{ flex: 1 }}>
-                {task.uploader ||
-                  (task.status === "queued"
-                    ? "Aguardando vaga na fila"
-                    : task.status === "preparing"
-                      ? "Preparando transferência"
-                      : task.status === "cancelled"
-                        ? "Transferência cancelada"
-                        : "YouTube")}
+              <Text
+                fz={12}
+                c="var(--velo-text-secondary)"
+                truncate
+                style={{ flex: 1 }}
+              >
+                {subtitle}
               </Text>
             )}
 
             <Group
-              gap="md"
+              gap={12}
               wrap="nowrap"
-              className="velo-tabular"
+              className="velo-mono velo-tabular"
               style={{ flexShrink: 0 }}
             >
-              {(task.status === "downloading" ||
-                task.status === "processing") && (
-                <Text fz={12.5} fw={500} c="var(--velo-ink)">
-                  {pct.toFixed(1)}%
-                </Text>
-              )}
-              {isCompleted && (
-                <Text fz={12.5} fw={500} c="var(--velo-muted)">
-                  100%
+              {showPercent && (
+                <Text
+                  fz={12}
+                  fw={500}
+                  c={
+                    isCompleted
+                      ? "var(--velo-text-muted)"
+                      : "var(--velo-text-primary)"
+                  }
+                >
+                  {formatPercent(pct)}
                 </Text>
               )}
               {task.speed && (
-                <Text fz={12.5} c="var(--velo-muted)">
+                <Text fz={12} c="var(--velo-text-muted)">
                   {task.speed}
                 </Text>
               )}
               {task.eta && (
-                <Text fz={12.5} c="var(--velo-muted)">
+                <Text fz={12} c="var(--velo-text-muted)">
                   Restam {task.eta}
                 </Text>
               )}
               {task.total_size && (
-                <Text fz={12.5} c="var(--velo-muted)">
+                <Text fz={12} c="var(--velo-text-muted)">
                   {task.total_size}
                 </Text>
               )}
             </Group>
           </Group>
 
-          <Group gap="sm" wrap="nowrap" align="center">
-            <Box className="velo-row-progress-track" style={{ flex: 1 }}>
-              <Box
-                className={
-                  isIndeterminate
-                    ? "velo-row-progress-fill velo-progress-indeterminate"
-                    : "velo-row-progress-fill"
-                }
-                style={{
-                  width: isIndeterminate ? undefined : `${pct}%`,
-                  backgroundColor: statusMeta.hex,
-                }}
-              />
-            </Box>
-
-            <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-              {isRunning && (
-                <Tooltip label="Cancelar" withArrow>
-                  <ActionIcon
-                    variant="subtle"
-                    color="orange"
-                    size="sm"
-                    onClick={() => onCancel(task.id)}
-                    aria-label="Cancelar"
-                  >
-                    <IconPlayerStop size={15} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-
-              {isCompleted && task.output_path && (
-                <Tooltip label="Abrir arquivo" withArrow>
-                  <ActionIcon
-                    variant="subtle"
-                    color="teal"
-                    size="sm"
-                    onClick={() => onOpenFile(task.output_path!)}
-                    aria-label="Abrir arquivo"
-                  >
-                    <IconPlayerPlay size={15} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-
-              {isCompleted && (
-                <Tooltip label="Abrir pasta" withArrow>
-                  <ActionIcon
-                    variant="subtle"
-                    color="cobalt"
-                    size="sm"
-                    onClick={() =>
-                      onOpenFolder(task.output_path || task.output_dir)
-                    }
-                    aria-label="Abrir pasta"
-                  >
-                    <IconFolderOpen size={15} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-
-              {canRetry && (
-                <Tooltip label="Tentar novamente" withArrow>
-                  <ActionIcon
-                    variant="subtle"
-                    color="cobalt"
-                    size="sm"
-                    onClick={() => onRetry(task)}
-                    aria-label="Tentar novamente"
-                  >
-                    <IconRefresh size={15} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-
-              <Tooltip label="Ver saída do yt-dlp" withArrow>
-                <ActionIcon
-                  variant={logsOpen ? "light" : "subtle"}
-                  color="gray"
-                  size="sm"
-                  onClick={() => setLogsOpen((o) => !o)}
-                  aria-label="Logs"
-                >
-                  <IconTerminal2 size={15} />
-                </ActionIcon>
-              </Tooltip>
-
-              <Tooltip label="Remover da lista" withArrow>
-                <ActionIcon
-                  variant="subtle"
-                  color="red"
-                  size="sm"
-                  onClick={() => onRemove(task.id)}
-                  aria-label="Remover"
-                >
-                  <IconTrash size={15} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-          </Group>
+          <Box className="velo-row-progress-track" mt={4}>
+            <Box
+              className={
+                isIndeterminate
+                  ? "velo-row-progress-fill velo-progress-indeterminate"
+                  : "velo-row-progress-fill"
+              }
+              style={{
+                transform: isIndeterminate ? undefined : `scaleX(${pct / 100})`,
+                backgroundColor: statusMeta.colorVar,
+              }}
+            />
+          </Box>
         </Stack>
+
+        <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+          {isRunning && (
+            <Tooltip label="Cancelar" withArrow>
+              <button
+                type="button"
+                className="velo-icon-btn"
+                onClick={() => onCancel(task.id)}
+                aria-label="Cancelar"
+              >
+                <IconPlayerStop size={16} stroke={1.5} />
+              </button>
+            </Tooltip>
+          )}
+
+          {isCompleted && task.output_path && (
+            <Tooltip label="Abrir arquivo" withArrow>
+              <button
+                type="button"
+                className="velo-icon-btn"
+                onClick={() => onOpenFile(task.output_path!)}
+                aria-label="Abrir arquivo"
+              >
+                <IconPlayerPlay size={16} stroke={1.5} />
+              </button>
+            </Tooltip>
+          )}
+
+          {isCompleted && (
+            <Tooltip
+              label={task.output_path ? "Mostrar na pasta" : "Abrir pasta"}
+              withArrow
+            >
+              <button
+                type="button"
+                className="velo-icon-btn"
+                onClick={() => onOpenFolder(task.output_path || task.output_dir)}
+                aria-label={task.output_path ? "Mostrar na pasta" : "Abrir pasta"}
+              >
+                <IconFolderOpen size={16} stroke={1.5} />
+              </button>
+            </Tooltip>
+          )}
+
+          {canRetry && (
+            <Tooltip label="Tentar novamente" withArrow>
+              <button
+                type="button"
+                className="velo-icon-btn"
+                onClick={() => onRetry(task)}
+                aria-label="Tentar novamente"
+              >
+                <IconRefresh size={16} stroke={1.5} />
+              </button>
+            </Tooltip>
+          )}
+
+          <Tooltip label="Saída do yt-dlp" withArrow>
+            <button
+              type="button"
+              className={
+                logsOpen
+                  ? "velo-icon-btn velo-icon-btn--active"
+                  : "velo-icon-btn"
+              }
+              onClick={() => setLogsOpen((o) => !o)}
+              aria-label="Logs"
+              aria-expanded={logsOpen}
+            >
+              <IconTerminal2 size={16} stroke={1.5} />
+            </button>
+          </Tooltip>
+
+          <Tooltip label="Remover da lista" withArrow>
+            <button
+              type="button"
+              className="velo-icon-btn velo-icon-btn--danger"
+              onClick={() => onRemove(task.id)}
+              aria-label="Remover"
+            >
+              <IconTrash size={16} stroke={1.5} />
+            </button>
+          </Tooltip>
+        </Group>
       </Group>
 
       <Collapse in={logsOpen}>
-        <Box className="velo-log-box" ml={120}>
-          <ScrollArea h={132} type="auto" offsetScrollbars>
+        <Box className="velo-log-box">
+          <ScrollArea h={128} type="auto" offsetScrollbars>
             <pre className="velo-log-code">
               {task.logs.length > 0
                 ? task.logs.join("\n")
-                : "Nenhuma saída registrada."}
+                : "Nenhuma saída registrada"}
             </pre>
           </ScrollArea>
         </Box>
       </Collapse>
     </Box>
   );
-}
+});

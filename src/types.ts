@@ -58,6 +58,10 @@ export interface EnqueueRequest {
   duration?: number | null;
 }
 
+export type CookieMode = "none" | "file" | "browser";
+
+export type CookieBrowser = "firefox" | "chrome" | "edge" | "brave" | "safari";
+
 export interface AppSettings {
   output_dir: string;
   filename_template: string;
@@ -65,6 +69,10 @@ export interface AppSettings {
   embed_metadata: boolean;
   embed_thumbnail: boolean;
   no_playlist: boolean;
+  cookie_mode: CookieMode;
+  cookie_file_path: string;
+  cookie_browser: CookieBrowser;
+  cookies_fallback_only: boolean;
 }
 
 export interface EngineStatus {

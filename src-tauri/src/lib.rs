@@ -53,7 +53,11 @@ async fn fetch_video_info(
     state: State<'_, AppState>,
     url: String,
 ) -> Result<VideoInfo, String> {
-    state.manager.fetch_video_info(&app, &url).await
+    let current_settings = state.settings.lock().await.clone();
+    state
+        .manager
+        .fetch_video_info(&app, &current_settings, &url)
+        .await
 }
 
 #[tauri::command]
@@ -103,7 +107,11 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            #[cfg(desktop)]
+            app.handle()
+                .plugin(tauri_plugin_updater::Builder::new().build())?;
             let loaded_settings = settings::load_settings(app.handle());
             let manager = DownloadManager::new(loaded_settings.max_concurrent);
             app.manage(AppState {

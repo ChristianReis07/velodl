@@ -1,8 +1,8 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
-use crate::models::AppSettings;
+use crate::models::{AppSettings, CookieMode};
 
 fn settings_file_path(app: &AppHandle) -> PathBuf {
     let base = app
@@ -29,6 +29,7 @@ pub fn load_settings(app: &AppHandle) -> AppSettings {
         settings.filename_template = "%(title)s.%(ext)s".to_string();
     }
     settings.max_concurrent = settings.max_concurrent.clamp(1, 4);
+    settings.cookie_file_path = settings.cookie_file_path.trim().to_string();
 
     let _ = fs::create_dir_all(&settings.output_dir);
     settings
@@ -42,6 +43,19 @@ pub fn save_settings(app: &AppHandle, mut settings: AppSettings) -> Result<AppSe
         settings.filename_template = "%(title)s.%(ext)s".to_string();
     }
     settings.max_concurrent = settings.max_concurrent.clamp(1, 4);
+    settings.cookie_file_path = settings.cookie_file_path.trim().to_string();
+
+    if settings.cookie_mode == CookieMode::File {
+        if settings.cookie_file_path.is_empty() {
+            return Err("Selecione um arquivo cookies.txt válido antes de salvar.".into());
+        }
+        if !Path::new(&settings.cookie_file_path).is_file() {
+            return Err(format!(
+                "Arquivo cookies.txt não encontrado em \"{}\". Verifique se o arquivo existe.",
+                settings.cookie_file_path
+            ));
+        }
+    }
 
     fs::create_dir_all(&settings.output_dir)
         .map_err(|e| format!("Não foi possível criar a pasta de saída: {}", e))?;

@@ -17,3 +17,6 @@ installer/*.exe
 *.local
 .DS_Store
 Thumbs.db
+
+# Signing keys / secrets
+*.key

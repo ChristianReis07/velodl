@@ -185,6 +185,38 @@ pub struct EnqueueRequest {
     pub duration: Option<u64>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum CookieMode {
+    #[default]
+    None,
+    File,
+    Browser,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum CookieBrowser {
+    #[default]
+    Firefox,
+    Chrome,
+    Edge,
+    Brave,
+    Safari,
+}
+
+impl CookieBrowser {
+    pub fn as_ytdlp_arg(&self) -> &'static str {
+        match self {
+            CookieBrowser::Firefox => "firefox",
+            CookieBrowser::Chrome => "chrome",
+            CookieBrowser::Edge => "edge",
+            CookieBrowser::Brave => "brave",
+            CookieBrowser::Safari => "safari",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub output_dir: String,
@@ -193,6 +225,14 @@ pub struct AppSettings {
     pub embed_metadata: bool,
     pub embed_thumbnail: bool,
     pub no_playlist: bool,
+    #[serde(default)]
+    pub cookie_mode: CookieMode,
+    #[serde(default)]
+    pub cookie_file_path: String,
+    #[serde(default)]
+    pub cookie_browser: CookieBrowser,
+    #[serde(default)]
+    pub cookies_fallback_only: bool,
 }
 
 impl Default for AppSettings {
@@ -208,6 +248,10 @@ impl Default for AppSettings {
             embed_metadata: true,
             embed_thumbnail: true,
             no_playlist: true,
+            cookie_mode: CookieMode::None,
+            cookie_file_path: String::new(),
+            cookie_browser: CookieBrowser::Firefox,
+            cookies_fallback_only: false,
         }
     }
 }

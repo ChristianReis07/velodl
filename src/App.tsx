@@ -9,6 +9,8 @@ import { DownloadList } from "./components/DownloadList";
 import { DownloadPrompt, type DownloadMode } from "./components/DownloadPrompt";
 import { HeaderBar } from "./components/HeaderBar";
 import { SettingsModal } from "./components/SettingsModal";
+import { UpdateBanner } from "./components/UpdateBanner";
+import { useAppUpdater } from "./hooks/useAppUpdater";
 import type {
   AppSettings,
   DownloadFormat,
@@ -26,6 +28,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   embed_metadata: true,
   embed_thumbnail: true,
   no_playlist: true,
+  cookie_mode: "none",
+  cookie_file_path: "",
+  cookie_browser: "firefox",
+  cookies_fallback_only: false,
 };
 
 function hasTauriRuntime(): boolean {
@@ -49,6 +55,15 @@ export default function App() {
   const [engineProgress, setEngineProgress] =
     useState<EngineDownloadProgress | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const updater = useAppUpdater();
+  const hasActiveDownloads = tasks.some(
+    (t) =>
+      t.status === "queued" ||
+      t.status === "preparing" ||
+      t.status === "downloading" ||
+      t.status === "processing"
+  );
 
   const inspectTimerRef = useRef<number | null>(null);
   const lastInspectedUrlRef = useRef<string>("");
@@ -184,6 +199,29 @@ export default function App() {
     }
   }, [settings.output_dir]);
 
+  const handleBrowseCookieFile = useCallback(async (): Promise<string | null> => {
+    try {
+      const selected = await openDialog({
+        directory: false,
+        multiple: false,
+        defaultPath: settings.cookie_file_path || undefined,
+        title: "Selecionar arquivo cookies.txt",
+        filters: [{ name: "Cookies Netscape (*.txt)", extensions: ["txt"] }],
+      });
+      if (typeof selected === "string" && selected.trim()) {
+        return selected;
+      }
+      return null;
+    } catch (err) {
+      notifications.show({
+        title: "Não foi possível selecionar o arquivo",
+        message: String(err),
+        color: "red",
+      });
+      return null;
+    }
+  }, [settings.cookie_file_path]);
+
   const handleQuickSelectOutputDir = useCallback(async () => {
     const picked = await handleBrowseOutputDir();
     if (!picked) return;
@@ -213,7 +251,7 @@ export default function App() {
     } catch {
       notifications.show({
         title: "Área de transferência indisponível",
-        message: "Use Ctrl+V no campo de link para colar o endereço.",
+        message: "Use Ctrl+V no campo de link para colar o endereço",
         color: "gray",
       });
     }
@@ -230,7 +268,7 @@ export default function App() {
     if (!looksLikeUrl(trimmed)) {
       notifications.show({
         title: "Link inválido",
-        message: "Cole um link completo começando com http:// ou https://.",
+        message: "Cole um link completo começando com http:// ou https://",
         color: "orange",
       });
       return;
@@ -349,13 +387,23 @@ export default function App() {
   }, []);
 
   const handleSaveSettings = useCallback(async (next: AppSettings) => {
-    const saved = await api.saveSettings(next);
-    setSettings(saved);
-    notifications.show({
-      title: "Alterações salvas",
-      message: "Preferências atualizadas.",
-      color: "teal",
-    });
+    try {
+      const saved = await api.saveSettings(next);
+      setSettings(saved);
+      lastInspectedUrlRef.current = "";
+      notifications.show({
+        title: "Alterações salvas",
+        message: "Preferências atualizadas",
+        color: "teal",
+      });
+    } catch (err) {
+      notifications.show({
+        title: "Não foi possível salvar as configurações",
+        message: String(err),
+        color: "red",
+      });
+      throw err;
+    }
   }, []);
 
   const handleDownloadYtdlp = useCallback(async () => {
@@ -364,7 +412,7 @@ export default function App() {
       setEngineStatus(status);
       notifications.show({
         title: "yt-dlp atualizado",
-        message: `Versão ${status.ytdlp_version ?? "mais recente"} instalada.`,
+        message: `Versão ${status.ytdlp_version ?? "mais recente"} instalada`,
         color: "teal",
       });
     } catch (err) {
@@ -382,7 +430,7 @@ export default function App() {
       setEngineStatus(status);
       notifications.show({
         title: "FFmpeg instalado",
-        message: "Conversor pronto para vídeos 1080p e áudio.",
+        message: "Conversor pronto para vídeos 1080p e áudio",
         color: "teal",
       });
     } catch (err) {
@@ -399,71 +447,88 @@ export default function App() {
     setEngineStatus(status);
   }, []);
 
+  const handleOpenSettings = useCallback(() => {
+    setSettingsOpen(true);
+  }, []);
+
+  const handleCloseSettings = useCallback(() => {
+    setSettingsOpen(false);
+  }, []);
+
   return (
     <Box className="velo-shell">
-      <Box className="velo-container">
-        <Stack gap="lg">
-          <HeaderBar
-            outputDir={settings.output_dir}
-            engineStatus={engineStatus}
-            onSelectOutputDir={handleQuickSelectOutputDir}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
+      <HeaderBar
+        outputDir={settings.output_dir}
+        engineStatus={engineStatus}
+        updateVersion={updater.availableUpdate?.version ?? null}
+        onShowUpdate={updater.showBanner}
+        onSelectOutputDir={handleQuickSelectOutputDir}
+        onOpenSettings={handleOpenSettings}
+      />
 
-          {engineStatus && !engineStatus.ready && (
-            <Alert
-              color="yellow"
-              variant="light"
-              icon={<IconAlertTriangle size={18} />}
-              title="Ferramentas de download ausentes"
-              style={{ cursor: "pointer" }}
-              onClick={() => setSettingsOpen(true)}
-            >
-              Abra as Configurações para baixar o yt-dlp e o FFmpeg necessários
-              para vídeo 1080p e extração de áudio.
-            </Alert>
-          )}
+      <Box className="velo-main">
+        <Box className="velo-container">
+          <Stack gap={20}>
+            <UpdateBanner
+              updater={updater}
+              hasActiveDownloads={hasActiveDownloads}
+            />
 
-          <DownloadPrompt
-            url={url}
-            onUrlChange={setUrl}
-            mode={mode}
-            onModeChange={setMode}
-            videoFormat={videoFormat}
-            onVideoFormatChange={setVideoFormat}
-            audioFormat={audioFormat}
-            onAudioFormatChange={setAudioFormat}
-            videoInfo={videoInfo}
-            inspecting={inspecting}
-            submitting={submitting}
-            onSubmit={handleSubmit}
-            onPaste={handlePaste}
-            onClear={handleClear}
-          />
+            {engineStatus && !engineStatus.ready && (
+              <Alert
+                className="velo-alert"
+                icon={<IconAlertTriangle size={16} stroke={1.5} />}
+                title="Ferramentas de download ausentes"
+                onClick={handleOpenSettings}
+              >
+                Abra as Configurações para baixar yt-dlp e FFmpeg
+              </Alert>
+            )}
 
-          <DownloadList
-            tasks={tasks}
-            onCancel={handleCancel}
-            onRetry={handleRetry}
-            onRemove={handleRemove}
-            onClearCompleted={handleClearCompleted}
-            onOpenFolder={handleOpenFolder}
-            onOpenFile={handleOpenFile}
-          />
-        </Stack>
+            <DownloadPrompt
+              url={url}
+              onUrlChange={setUrl}
+              mode={mode}
+              onModeChange={setMode}
+              videoFormat={videoFormat}
+              onVideoFormatChange={setVideoFormat}
+              audioFormat={audioFormat}
+              onAudioFormatChange={setAudioFormat}
+              videoInfo={videoInfo}
+              inspecting={inspecting}
+              submitting={submitting}
+              onSubmit={handleSubmit}
+              onPaste={handlePaste}
+              onClear={handleClear}
+            />
+
+            <DownloadList
+              tasks={tasks}
+              onCancel={handleCancel}
+              onRetry={handleRetry}
+              onRemove={handleRemove}
+              onClearCompleted={handleClearCompleted}
+              onOpenFolder={handleOpenFolder}
+              onOpenFile={handleOpenFile}
+            />
+          </Stack>
+        </Box>
       </Box>
 
       <SettingsModal
         opened={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        onClose={handleCloseSettings}
         settings={settings}
         engineStatus={engineStatus}
         engineProgress={engineProgress}
         onSaveSettings={handleSaveSettings}
         onBrowseOutputDir={handleBrowseOutputDir}
+        onBrowseCookieFile={handleBrowseCookieFile}
         onDownloadYtdlp={handleDownloadYtdlp}
         onDownloadFfmpeg={handleDownloadFfmpeg}
         onRefreshEngine={handleRefreshEngine}
+        updater={updater}
+        hasActiveDownloads={hasActiveDownloads}
       />
     </Box>
   );

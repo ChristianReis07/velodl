@@ -67,43 +67,59 @@ function segmentDist(px, py, ax, ay, bx, by) {
 const size = 512;
 const buf = Buffer.alloc(size * size * 4);
 
+// Brutalist Signal Orange (#FF5412) tile with crisp #111110 frame and glyph
+const ACCENT = [0xff, 0x54, 0x12];
+const INK = [0x11, 0x11, 0x10];
+
+const outerHalf = 228;
+const outerRadius = 36;
+const borderWidth = 20;
+
 for (let y = 0; y < size; y++) {
   for (let x = 0; x < size; x++) {
     const px = x + 0.5;
     const py = y + 0.5;
-    const bgD = roundedRectSdf(px, py, 256, 256, 224, 224, 96);
-    const bgAlpha = clamp01(0.5 - bgD);
-    if (bgAlpha <= 0) continue;
 
-    const t = clamp01((px * 0.65 + py * 0.35) / 512);
-    let r = lerp(95, 132, t);
-    let g = lerp(61, 94, t);
-    let b = lerp(196, 247, t);
+    const outerD = roundedRectSdf(px, py, 256, 256, outerHalf, outerHalf, outerRadius);
+    const outerAlpha = clamp01(0.5 - outerD);
+    if (outerAlpha <= 0) continue;
 
-    const ringAlpha = clamp01(1 - Math.abs(bgD + 6) / 3) * 0.18;
-    r = lerp(r, 255, ringAlpha);
-    g = lerp(g, 255, ringAlpha);
-    b = lerp(b, 255, ringAlpha);
+    // Inner fill mask (inside the dark #111110 frame)
+    const innerD = roundedRectSdf(
+      px,
+      py,
+      256,
+      256,
+      outerHalf - borderWidth,
+      outerHalf - borderWidth,
+      Math.max(8, outerRadius - borderWidth)
+    );
+    const innerMask = clamp01(0.5 - innerD);
 
+    let r = lerp(INK[0], ACCENT[0], innerMask);
+    let g = lerp(INK[1], ACCENT[1], innerMask);
+    let b = lerp(INK[2], ACCENT[2], innerMask);
+
+    // Crisp geometric download arrow glyph matching Tabler IconDownload proportions
     const glyphD = Math.min(
-      segmentDist(px, py, 256, 128, 256, 286) - 22,
-      segmentDist(px, py, 178, 224, 256, 302) - 22,
-      segmentDist(px, py, 334, 224, 256, 302) - 22,
-      segmentDist(px, py, 148, 366, 364, 366) - 20,
-      segmentDist(px, py, 148, 336, 148, 366) - 20,
-      segmentDist(px, py, 364, 336, 364, 366) - 20
+      segmentDist(px, py, 256, 134, 256, 294) - 20,
+      segmentDist(px, py, 174, 224, 256, 306) - 20,
+      segmentDist(px, py, 338, 224, 256, 306) - 20,
+      segmentDist(px, py, 146, 366, 366, 366) - 18,
+      segmentDist(px, py, 146, 332, 146, 366) - 18,
+      segmentDist(px, py, 366, 332, 366, 366) - 18
     );
     const glyphAlpha = clamp01(0.5 - glyphD);
 
-    r = lerp(r, 255, glyphAlpha);
-    g = lerp(g, 255, glyphAlpha);
-    b = lerp(b, 255, glyphAlpha);
+    r = lerp(r, INK[0], glyphAlpha);
+    g = lerp(g, INK[1], glyphAlpha);
+    b = lerp(b, INK[2], glyphAlpha);
 
     const idx = (y * size + x) * 4;
     buf[idx] = Math.round(r);
     buf[idx + 1] = Math.round(g);
     buf[idx + 2] = Math.round(b);
-    buf[idx + 3] = Math.round(bgAlpha * 255);
+    buf[idx + 3] = Math.round(outerAlpha * 255);
   }
 }
 

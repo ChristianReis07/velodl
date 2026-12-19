@@ -1,28 +1,45 @@
+import { memo, useCallback, useEffect, useState } from "react";
 import {
-  ActionIcon,
   Box,
-  Button,
   Group,
   Text,
   Tooltip,
-  UnstyledButton,
   useComputedColorScheme,
   useMantineColorScheme,
 } from "@mantine/core";
-import { IconFolder, IconMoon, IconSettings, IconSun } from "@tabler/icons-react";
+import {
+  IconCopy,
+  IconDownload,
+  IconFolder,
+  IconMinus,
+  IconMoon,
+  IconSettings,
+  IconSquare,
+  IconSun,
+  IconX,
+} from "@tabler/icons-react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { EngineStatus } from "../types";
 import { pathBasename } from "../utils/format";
+
+function hasTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
 
 interface HeaderBarProps {
   outputDir: string;
   engineStatus: EngineStatus | null;
+  updateVersion?: string | null;
+  onShowUpdate?: () => void;
   onSelectOutputDir: () => void;
   onOpenSettings: () => void;
 }
 
-export function HeaderBar({
+export const HeaderBar = memo(function HeaderBar({
   outputDir,
   engineStatus,
+  updateVersion,
+  onShowUpdate,
   onSelectOutputDir,
   onOpenSettings,
 }: HeaderBarProps) {
@@ -30,6 +47,55 @@ export function HeaderBar({
   const computedColorScheme = useComputedColorScheme("dark", {
     getInitialValueInEffect: true,
   });
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    if (!hasTauriRuntime()) return;
+    const win = getCurrentWindow();
+    let mounted = true;
+    let unlisten: (() => void) | undefined;
+
+    const syncMaximized = () => {
+      win
+        .isMaximized()
+        .then((max) => {
+          if (mounted) setIsMaximized(max);
+        })
+        .catch(() => {});
+    };
+
+    syncMaximized();
+    win
+      .onResized(syncMaximized)
+      .then((fn) => {
+        if (mounted) {
+          unlisten = fn;
+        } else {
+          fn();
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      mounted = false;
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  const handleMinimize = useCallback(() => {
+    if (!hasTauriRuntime()) return;
+    getCurrentWindow().minimize().catch(() => {});
+  }, []);
+
+  const handleToggleMaximize = useCallback(() => {
+    if (!hasTauriRuntime()) return;
+    getCurrentWindow().toggleMaximize().catch(() => {});
+  }, []);
+
+  const handleClose = useCallback(() => {
+    if (!hasTauriRuntime()) return;
+    getCurrentWindow().close().catch(() => {});
+  }, []);
 
   const isDark = computedColorScheme === "dark";
   const engineReady = engineStatus?.ready ?? false;
@@ -39,156 +105,195 @@ export function HeaderBar({
     ? "Verificando motor de download"
     : engineReady
       ? `yt-dlp ${engineStatus.ytdlp_version ?? "pronto"} e FFmpeg disponíveis`
-      : "Clique para baixar ou verificar yt-dlp e FFmpeg";
+      : "Baixar ou verificar yt-dlp e FFmpeg";
+
+  const ledColor = !engineKnown
+    ? "var(--velo-text-muted)"
+    : engineReady
+      ? "var(--velo-positive)"
+      : "var(--velo-warning)";
 
   return (
-    <Group justify="space-between" align="center" wrap="nowrap" gap="sm">
-      <Group gap={10} wrap="nowrap">
-        <Box
-          w={28}
-          h={28}
-          aria-hidden="true"
-          style={{
-            borderRadius: "7px",
-            backgroundColor: "var(--velo-accent)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M8 2.25V10.25M8 10.25L4.75 7M8 10.25L11.25 7M3 13H13"
-              stroke="#FFFFFF"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+    <Box
+      component="header"
+      className="velo-header"
+      data-tauri-drag-region
+    >
+      <Group
+        gap={10}
+        wrap="nowrap"
+        className="velo-header-brand"
+        data-tauri-drag-region
+        onDoubleClick={handleToggleMaximize}
+      >
+        <Box className="velo-logo-mark" aria-hidden="true" data-tauri-drag-region>
+          <IconDownload size={14} stroke={1.75} style={{ pointerEvents: "none" }} />
         </Box>
         <Text
-          fw={700}
-          fz={20}
+          fw={600}
+          fz={14}
           lh={1}
-          style={{ letterSpacing: "-0.03em", color: "var(--velo-ink)" }}
+          data-tauri-drag-region
+          style={{ letterSpacing: 0, color: "var(--velo-text-primary)" }}
         >
           VeloDL
         </Text>
       </Group>
 
-      <Group gap="xs" wrap="nowrap">
+      <div
+        className="velo-header-drag"
+        data-tauri-drag-region
+        onDoubleClick={handleToggleMaximize}
+        aria-hidden="true"
+      />
+
+      <Group gap={6} wrap="nowrap">
         <Tooltip label={statusTooltip} withArrow>
-          <UnstyledButton
+          <button
+            type="button"
+            className="velo-btn-ghost"
             onClick={onOpenSettings}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              height: 30,
-              padding: "0 10px",
-              borderRadius: 8,
-              border: "1px solid var(--velo-border)",
-              backgroundColor: "var(--velo-surface)",
-              color: "var(--velo-ink)",
-              fontSize: 12.5,
-              fontWeight: 500,
-            }}
           >
-            <Box
-              w={7}
-              h={7}
-              style={{
-                borderRadius: "50%",
-                backgroundColor: !engineKnown
-                  ? "#8B95A3"
-                  : engineReady
-                    ? "#16A34A"
-                    : "#D97706",
-              }}
+            <span
+              className="velo-led"
+              style={{ backgroundColor: ledColor }}
+              aria-hidden="true"
             />
-            <span>
+            <span className="velo-mono" style={{ fontSize: 12 }}>
               {!engineKnown
                 ? "Verificando"
                 : engineReady
                   ? "yt-dlp pronto"
                   : "Instalar ferramentas"}
             </span>
-          </UnstyledButton>
+          </button>
         </Tooltip>
 
+        {updateVersion && onShowUpdate && (
+          <Tooltip label={`Atualização v${updateVersion} disponível`} withArrow>
+            <button
+              type="button"
+              className="velo-btn-ghost"
+              onClick={onShowUpdate}
+              aria-label={`Atualização v${updateVersion} disponível`}
+            >
+              <span
+                className="velo-led"
+                style={{ backgroundColor: "var(--velo-accent)" }}
+                aria-hidden="true"
+              />
+              <span className="velo-mono velo-tabular" style={{ fontSize: 12 }}>
+                v{updateVersion}
+              </span>
+            </button>
+          </Tooltip>
+        )}
+
+        <span className="velo-header-sep" aria-hidden="true" />
+
         <Tooltip
-          label={
-            outputDir
-              ? `Pasta de destino: ${outputDir}`
-              : "Escolher pasta de destino"
-          }
+          label={outputDir ? `Pasta: ${outputDir}` : "Escolher pasta de destino"}
           withArrow
         >
-          <Button
-            variant="default"
-            size="xs"
-            h={30}
-            leftSection={<IconFolder size={14} />}
+          <button
+            type="button"
+            className="velo-btn-ghost"
             onClick={onSelectOutputDir}
-            styles={{
-              root: {
-                backgroundColor: "var(--velo-surface)",
-                borderColor: "var(--velo-border)",
-                color: "var(--velo-ink)",
-                fontWeight: 500,
-              },
-            }}
           >
-            Salvar em: {pathBasename(outputDir || "Downloads")}
-          </Button>
+            <IconFolder size={16} stroke={1.5} />
+            <span>{pathBasename(outputDir || "Downloads")}</span>
+          </button>
         </Tooltip>
 
-        <Tooltip
-          label={isDark ? "Mudar para tema claro" : "Mudar para tema escuro"}
-          withArrow
-        >
-          <ActionIcon
-            variant="default"
-            size={30}
-            onClick={() => setColorScheme(isDark ? "light" : "dark")}
-            aria-label="Alternar tema"
-            styles={{
-              root: {
-                backgroundColor: "var(--velo-surface)",
-                borderColor: "var(--velo-border)",
-                color: "var(--velo-ink)",
-              },
-            }}
-          >
-            {isDark ? <IconSun size={16} /> : <IconMoon size={16} />}
-          </ActionIcon>
-        </Tooltip>
+        {updateVersion && onShowUpdate && (
+          <Tooltip label={`Atualização v${updateVersion} disponível`} withArrow>
+            <button
+              type="button"
+              className="velo-btn-ghost"
+              onClick={onShowUpdate}
+              aria-label={`Atualização v${updateVersion} disponível`}
+            >
+              <span
+                className="velo-led"
+                style={{ backgroundColor: "var(--velo-accent)" }}
+                aria-hidden="true"
+              />
+              <span className="velo-mono velo-tabular" style={{ fontSize: 12 }}>
+                v{updateVersion}
+              </span>
+            </button>
+          </Tooltip>
+        )}
 
-        <Tooltip label="Configurações" withArrow>
-          <ActionIcon
-            variant="default"
-            size={30}
-            onClick={onOpenSettings}
-            aria-label="Abrir configurações"
-            styles={{
-              root: {
-                backgroundColor: "var(--velo-surface)",
-                borderColor: "var(--velo-border)",
-                color: "var(--velo-ink)",
-              },
-            }}
-          >
-            <IconSettings size={16} />
-          </ActionIcon>
-        </Tooltip>
+        <span className="velo-header-sep" aria-hidden="true" />
+
+        <Group gap={2} wrap="nowrap">
+          <Tooltip label={isDark ? "Tema claro" : "Tema escuro"} withArrow>
+            <button
+              type="button"
+              className="velo-btn-ghost velo-btn-ghost--icon"
+              onClick={() => setColorScheme(isDark ? "light" : "dark")}
+              aria-label="Alternar tema"
+            >
+              {isDark ? (
+                <IconSun size={16} stroke={1.5} />
+              ) : (
+                <IconMoon size={16} stroke={1.5} />
+              )}
+            </button>
+          </Tooltip>
+
+          <Tooltip label="Configurações" withArrow>
+            <button
+              type="button"
+              className="velo-btn-ghost velo-btn-ghost--icon"
+              onClick={onOpenSettings}
+              aria-label="Abrir configurações"
+            >
+              <IconSettings size={16} stroke={1.5} />
+            </button>
+          </Tooltip>
+        </Group>
+
+        <span className="velo-header-sep--strong" aria-hidden="true" />
+
+        <div className="velo-win-controls" aria-label="Controles da janela">
+          <Tooltip label="Minimizar" withArrow>
+            <button
+              type="button"
+              className="velo-win-btn"
+              onClick={handleMinimize}
+              aria-label="Minimizar janela"
+            >
+              <IconMinus size={15} stroke={1.5} />
+            </button>
+          </Tooltip>
+          <Tooltip label={isMaximized ? "Restaurar" : "Maximizar"} withArrow>
+            <button
+              type="button"
+              className="velo-win-btn"
+              onClick={handleToggleMaximize}
+              aria-label={isMaximized ? "Restaurar janela" : "Maximizar janela"}
+            >
+              {isMaximized ? (
+                <IconCopy size={13} stroke={1.5} />
+              ) : (
+                <IconSquare size={13} stroke={1.5} />
+              )}
+            </button>
+          </Tooltip>
+          <Tooltip label="Fechar" withArrow>
+            <button
+              type="button"
+              className="velo-win-btn velo-win-btn--close"
+              onClick={handleClose}
+              aria-label="Fechar janela"
+            >
+              <IconX size={15} stroke={1.5} />
+            </button>
+          </Tooltip>
+        </div>
       </Group>
-    </Group>
+    </Box>
   );
-}
+});

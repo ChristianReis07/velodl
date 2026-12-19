@@ -1,9 +1,9 @@
 import type { DownloadFormat, DownloadStatus } from "../types";
 
 export const VIDEO_FORMATS: { value: DownloadFormat; label: string }[] = [
-  { value: "video_1080p", label: "1080p Full HD" },
-  { value: "video_720p", label: "720p HD" },
-  { value: "video_420p", label: "420p SD" },
+  { value: "video_1080p", label: "1080p" },
+  { value: "video_720p", label: "720p" },
+  { value: "video_420p", label: "420p" },
 ];
 
 export const AUDIO_FORMATS: { value: DownloadFormat; label: string }[] = [
@@ -50,25 +50,30 @@ export function formatDuration(seconds?: number | null): string | null {
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
+export function formatPercent(value: number): string {
+  const clamped = Math.max(0, Math.min(100, value));
+  return `${Math.round(clamped)}%`;
+}
+
 export function statusInfo(status: DownloadStatus): {
   label: string;
-  hex: string;
+  colorVar: string;
 } {
   switch (status) {
     case "queued":
-      return { label: "Na fila", hex: "#8B95A3" };
+      return { label: "Na fila", colorVar: "var(--velo-text-muted)" };
     case "preparing":
-      return { label: "Preparando", hex: "#3B82F6" };
+      return { label: "Preparando", colorVar: "var(--velo-accent)" };
     case "downloading":
-      return { label: "Baixando", hex: "#3B82F6" };
+      return { label: "Baixando", colorVar: "var(--velo-accent)" };
     case "processing":
-      return { label: "Convertendo", hex: "#D97706" };
+      return { label: "Convertendo", colorVar: "var(--velo-warning)" };
     case "completed":
-      return { label: "Concluído", hex: "#16A34A" };
+      return { label: "Concluído", colorVar: "var(--velo-positive)" };
     case "cancelled":
-      return { label: "Cancelado", hex: "#D97706" };
+      return { label: "Cancelado", colorVar: "var(--velo-warning)" };
     case "error":
-      return { label: "Falhou", hex: "#EF4444" };
+      return { label: "Falhou", colorVar: "var(--velo-negative)" };
   }
 }
 
