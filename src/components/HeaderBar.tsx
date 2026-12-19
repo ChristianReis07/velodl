@@ -205,26 +205,6 @@ export const HeaderBar = memo(function HeaderBar({
           </button>
         </Tooltip>
 
-        {updateVersion && onShowUpdate && (
-          <Tooltip label={`Atualização v${updateVersion} disponível`} withArrow>
-            <button
-              type="button"
-              className="velo-btn-ghost"
-              onClick={onShowUpdate}
-              aria-label={`Atualização v${updateVersion} disponível`}
-            >
-              <span
-                className="velo-led"
-                style={{ backgroundColor: "var(--velo-accent)" }}
-                aria-hidden="true"
-              />
-              <span className="velo-mono velo-tabular" style={{ fontSize: 12 }}>
-                v{updateVersion}
-              </span>
-            </button>
-          </Tooltip>
-        )}
-
         <span className="velo-header-sep" aria-hidden="true" />
 
         <Group gap={2} wrap="nowrap">

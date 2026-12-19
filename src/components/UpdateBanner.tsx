@@ -1,6 +1,10 @@
 import { memo } from "react";
 import { Box, Button, Group, Progress, Stack, Text } from "@mantine/core";
-import { IconArrowUpCircle, IconDownload } from "@tabler/icons-react";
+import {
+  IconArrowUpCircle,
+  IconDownload,
+  IconExternalLink,
+} from "@tabler/icons-react";
 import type { AppUpdaterState } from "../hooks/useAppUpdater";
 import { formatPercent } from "../utils/format";
 
@@ -17,8 +21,16 @@ export const UpdateBanner = memo(function UpdateBanner({
   updater,
   hasActiveDownloads,
 }: UpdateBannerProps) {
-  const { availableUpdate, status, progress, dismissed, installUpdate, dismissBanner } =
-    updater;
+  const {
+    availableUpdate,
+    status,
+    progress,
+    dismissed,
+    installUpdate,
+    openReleasePage,
+    dismissBanner,
+    openModal,
+  } = updater;
 
   const isDownloading = status === "downloading";
   const isInstalling = status === "installing";
@@ -68,7 +80,7 @@ export const UpdateBanner = memo(function UpdateBanner({
                 </Text>
               )}
 
-              {hasActiveDownloads && !busy && (
+              {hasActiveDownloads && !busy && availableUpdate.canAutoInstall && (
                 <Text fz={12} c="var(--velo-warning)" lh={1.4}>
                   Há downloads em andamento — eles serão interrompidos ao reiniciar.
                 </Text>
@@ -78,28 +90,49 @@ export const UpdateBanner = memo(function UpdateBanner({
 
           <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
             {!busy && (
-              <button
-                type="button"
-                className="velo-btn-ghost"
-                onClick={dismissBanner}
-              >
-                Depois
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="velo-btn-ghost"
+                  onClick={openModal}
+                >
+                  Detalhes
+                </button>
+                <button
+                  type="button"
+                  className="velo-btn-ghost"
+                  onClick={dismissBanner}
+                >
+                  Depois
+                </button>
+              </>
             )}
-            <Button
-              className="velo-btn-primary"
-              size="xs"
-              h={32}
-              loading={busy}
-              leftSection={<IconDownload size={15} stroke={1.6} />}
-              onClick={installUpdate}
-            >
-              {isInstalling
-                ? "Instalando..."
-                : isDownloading
-                  ? "Baixando..."
-                  : "Atualizar agora"}
-            </Button>
+            {availableUpdate.canAutoInstall ? (
+              <Button
+                className="velo-btn-primary"
+                size="xs"
+                h={32}
+                loading={busy}
+                leftSection={<IconDownload size={15} stroke={1.6} />}
+                onClick={installUpdate}
+              >
+                {isInstalling
+                  ? "Instalando..."
+                  : isDownloading
+                    ? "Baixando..."
+                    : "Atualizar agora"}
+              </Button>
+            ) : (
+              <Button
+                className="velo-btn-primary"
+                size="xs"
+                h={32}
+                leftSection={<IconExternalLink size={15} stroke={1.6} />}
+                onClick={openReleasePage}
+              >
+                Baixar no GitHub
+              </Button>
+            )}
           </Group>
         </Group>
 

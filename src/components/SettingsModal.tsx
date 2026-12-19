@@ -16,6 +16,7 @@ import {
 import {
   IconArrowUpCircle,
   IconDownload,
+  IconExternalLink,
   IconFileText,
   IconFolder,
   IconRefresh,
@@ -161,7 +162,9 @@ export const SettingsModal = memo(function SettingsModal({
             ? `Baixando atualização (${(updater.progress.downloaded / (1024 * 1024)).toFixed(1)} / ${(updater.progress.total / (1024 * 1024)).toFixed(1)} MB)`
             : `Baixando atualização (${((updater.progress?.downloaded ?? 0) / (1024 * 1024)).toFixed(1)} MB)`
           : updater.availableUpdate
-            ? `Versão v${updater.availableUpdate.version} disponível para instalação`
+            ? updater.availableUpdate.canAutoInstall
+              ? `Versão v${updater.availableUpdate.version} disponível para instalação`
+              : `Versão v${updater.availableUpdate.version} disponível no GitHub Releases (download manual).`
             : updater.status === "error"
               ? updater.error || "Não foi possível verificar atualizações"
               : updater.status === "up-to-date"
@@ -627,22 +630,33 @@ export const SettingsModal = memo(function SettingsModal({
                 >
                   Verificar
                 </Button>
-                {updater.availableUpdate && (
-                  <Button
-                    className="velo-btn-primary"
-                    size="xs"
-                    h={32}
-                    loading={updateBusy}
-                    leftSection={<IconArrowUpCircle size={15} stroke={1.6} />}
-                    onClick={updater.installUpdate}
-                  >
-                    {updateBusy
-                      ? updater.status === "installing"
-                        ? "Instalando..."
-                        : "Baixando..."
-                      : `Atualizar para v${updater.availableUpdate.version}`}
-                  </Button>
-                )}
+                {updater.availableUpdate &&
+                  (updater.availableUpdate.canAutoInstall ? (
+                    <Button
+                      className="velo-btn-primary"
+                      size="xs"
+                      h={32}
+                      loading={updateBusy}
+                      leftSection={<IconArrowUpCircle size={15} stroke={1.6} />}
+                      onClick={updater.installUpdate}
+                    >
+                      {updateBusy
+                        ? updater.status === "installing"
+                          ? "Instalando..."
+                          : "Baixando..."
+                        : `Atualizar para v${updater.availableUpdate.version}`}
+                    </Button>
+                  ) : (
+                    <Button
+                      className="velo-btn-primary"
+                      size="xs"
+                      h={32}
+                      leftSection={<IconExternalLink size={15} stroke={1.6} />}
+                      onClick={updater.openReleasePage}
+                    >
+                      Baixar v{updater.availableUpdate.version} no GitHub
+                    </Button>
+                  ))}
               </Group>
             </Group>
 

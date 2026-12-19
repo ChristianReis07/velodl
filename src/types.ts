@@ -88,3 +88,11 @@ export interface EngineDownloadProgress {
   stage: string;
   progress: number;
 }
+
+export interface GitHubReleaseUpdate {
+  version: string;
+  current_version: string;
+  date?: string | null;
+  body?: string | null;
+  release_url: string;
+}

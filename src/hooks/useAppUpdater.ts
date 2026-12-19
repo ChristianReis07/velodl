@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type DownloadEvent, type Update } from "@tauri-apps/plugin-updater";
+import { api } from "../api/tauri";
+
+const DEFAULT_RELEASES_URL =
+  "https://github.com/ChristianReis07/velodl/releases/latest";
 
 export type AppUpdateStatus =
   | "idle"
@@ -18,6 +23,8 @@ export interface AppUpdateInfo {
   currentVersion: string;
   date: string | null;
   body: string | null;
+  canAutoInstall: boolean;
+  releaseUrl: string;
 }
 
 export interface AppUpdateProgress {
@@ -33,10 +40,14 @@ export interface AppUpdaterState {
   progress: AppUpdateProgress | null;
   error: string | null;
   dismissed: boolean;
+  modalOpen: boolean;
   checkForUpdates: (options?: { silent?: boolean }) => Promise<void>;
   installUpdate: () => Promise<void>;
+  openReleasePage: () => Promise<void>;
   dismissBanner: () => void;
   showBanner: () => void;
+  openModal: () => void;
+  closeModal: () => void;
 }
 
 function hasTauriRuntime(): boolean {
@@ -62,11 +73,13 @@ function toUpdateInfo(update: Update): AppUpdateInfo {
     currentVersion: update.currentVersion,
     date: update.date ?? null,
     body: update.body ?? null,
+    canAutoInstall: true,
+    releaseUrl: `https://github.com/ChristianReis07/velodl/releases/tag/v${update.version}`,
   };
 }
 
 export function useAppUpdater(): AppUpdaterState {
-  const [appVersion, setAppVersion] = useState("0.1.0");
+  const [appVersion, setAppVersion] = useState("0.2.0");
   const [status, setStatus] = useState<AppUpdateStatus>("idle");
   const [availableUpdate, setAvailableUpdate] = useState<AppUpdateInfo | null>(
     null
@@ -74,10 +87,12 @@ export function useAppUpdater(): AppUpdaterState {
   const [progress, setProgress] = useState<AppUpdateProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
   const updateRef = useRef<Update | null>(null);
   const statusRef = useRef<AppUpdateStatus>("idle");
-  const appVersionRef = useRef("0.1.0");
+  const appVersionRef = useRef("0.2.0");
+  const availableUpdateRef = useRef<AppUpdateInfo | null>(null);
 
   useEffect(() => {
     statusRef.current = status;
@@ -86,6 +101,10 @@ export function useAppUpdater(): AppUpdaterState {
   useEffect(() => {
     appVersionRef.current = appVersion;
   }, [appVersion]);
+
+  useEffect(() => {
+    availableUpdateRef.current = availableUpdate;
+  }, [availableUpdate]);
 
   const setStoredUpdate = useCallback((next: Update | null) => {
     const prev = updateRef.current;
@@ -147,14 +166,51 @@ export function useAppUpdater(): AppUpdaterState {
       setStatus("checking");
       setError(null);
 
+      let updaterErr: unknown = null;
       try {
         const update = await check();
         if (update) {
           setStoredUpdate(update);
           setAvailableUpdate(toUpdateInfo(update));
           setDismissed(false);
+          setModalOpen(true);
           setStatus("available");
-        } else {
+          return;
+        }
+      } catch (err) {
+        updaterErr = err;
+      }
+
+      try {
+        const ghRelease = await api.checkGitHubRelease();
+        if (ghRelease) {
+          setStoredUpdate(null);
+          setAvailableUpdate({
+            version: ghRelease.version,
+            currentVersion: ghRelease.current_version,
+            date: ghRelease.date ?? null,
+            body: ghRelease.body ?? null,
+            canAutoInstall: false,
+            releaseUrl: ghRelease.release_url,
+          });
+          setDismissed(false);
+          setModalOpen(true);
+          setStatus("available");
+          return;
+        }
+
+        setStoredUpdate(null);
+        setAvailableUpdate(null);
+        setStatus("up-to-date");
+        if (!silent) {
+          notifications.show({
+            title: "VeloDL atualizado",
+            message: `Você já está na versão mais recente (v${appVersionRef.current}).`,
+            color: "teal",
+          });
+        }
+      } catch (ghErr) {
+        if (updaterErr === null) {
           setStoredUpdate(null);
           setAvailableUpdate(null);
           setStatus("up-to-date");
@@ -165,14 +221,20 @@ export function useAppUpdater(): AppUpdaterState {
               color: "teal",
             });
           }
+          return;
         }
-      } catch (err) {
+
         if (silent) {
-          console.warn("Falha na verificação automática de atualizações:", err);
+          console.warn(
+            "Falha na verificação automática de atualizações:",
+            updaterErr,
+            ghErr
+          );
           setStatus("idle");
           return;
         }
-        const message = formatUpdateError(err);
+
+        const message = formatUpdateError(updaterErr);
         setStatus("error");
         setError(message);
         notifications.show({
@@ -185,9 +247,35 @@ export function useAppUpdater(): AppUpdaterState {
     [setStoredUpdate]
   );
 
+  const openReleasePage = useCallback(async () => {
+    const targetUrl =
+      availableUpdateRef.current?.releaseUrl ?? DEFAULT_RELEASES_URL;
+    try {
+      if (hasTauriRuntime()) {
+        await openUrl(targetUrl);
+      } else {
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch (err) {
+      notifications.show({
+        title: "Não foi possível abrir o GitHub",
+        message: String(err),
+        color: "red",
+      });
+    }
+  }, []);
+
   const installUpdate = useCallback(async () => {
     const currentStatus = statusRef.current;
     if (currentStatus === "downloading" || currentStatus === "installing") {
+      return;
+    }
+
+    if (
+      availableUpdateRef.current &&
+      !availableUpdateRef.current.canAutoInstall
+    ) {
+      await openReleasePage();
       return;
     }
 
@@ -258,7 +346,7 @@ export function useAppUpdater(): AppUpdaterState {
         color: "red",
       });
     }
-  }, [setStoredUpdate]);
+  }, [setStoredUpdate, openReleasePage]);
 
   const dismissBanner = useCallback(() => {
     setDismissed(true);
@@ -268,11 +356,20 @@ export function useAppUpdater(): AppUpdaterState {
     setDismissed(false);
   }, []);
 
+  const openModal = useCallback(() => {
+    setDismissed(false);
+    setModalOpen(true);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+  }, []);
+
   useEffect(() => {
     if (!hasTauriRuntime()) return;
     const timer = window.setTimeout(() => {
       checkForUpdates({ silent: true });
-    }, 2500);
+    }, 1200);
     return () => {
       window.clearTimeout(timer);
     };
@@ -285,9 +382,13 @@ export function useAppUpdater(): AppUpdaterState {
     progress,
     error,
     dismissed,
+    modalOpen,
     checkForUpdates,
     installUpdate,
+    openReleasePage,
     dismissBanner,
     showBanner,
+    openModal,
+    closeModal,
   };
 }

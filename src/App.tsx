@@ -10,6 +10,7 @@ import { DownloadPrompt, type DownloadMode } from "./components/DownloadPrompt";
 import { HeaderBar } from "./components/HeaderBar";
 import { SettingsModal } from "./components/SettingsModal";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { UpdateModal } from "./components/UpdateModal";
 import { useAppUpdater } from "./hooks/useAppUpdater";
 import type {
   AppSettings,
@@ -461,7 +462,7 @@ export default function App() {
         outputDir={settings.output_dir}
         engineStatus={engineStatus}
         updateVersion={updater.availableUpdate?.version ?? null}
-        onShowUpdate={updater.showBanner}
+        onShowUpdate={updater.openModal}
         onSelectOutputDir={handleQuickSelectOutputDir}
         onOpenSettings={handleOpenSettings}
       />
@@ -527,6 +528,11 @@ export default function App() {
         onDownloadYtdlp={handleDownloadYtdlp}
         onDownloadFfmpeg={handleDownloadFfmpeg}
         onRefreshEngine={handleRefreshEngine}
+        updater={updater}
+        hasActiveDownloads={hasActiveDownloads}
+      />
+
+      <UpdateModal
         updater={updater}
         hasActiveDownloads={hasActiveDownloads}
       />

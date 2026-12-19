@@ -2,6 +2,7 @@ mod binaries;
 mod downloader;
 mod models;
 mod settings;
+mod updater;
 
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
@@ -102,6 +103,13 @@ async fn open_folder(state: State<'_, AppState>, path: String) -> Result<(), Str
     state.manager.open_folder(&path)
 }
 
+#[tauri::command]
+async fn check_github_release(
+    app: AppHandle,
+) -> Result<Option<updater::GitHubReleaseUpdate>, String> {
+    updater::check_github_release(&app).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -133,6 +141,7 @@ pub fn run() {
             remove_download,
             clear_completed,
             open_folder,
+            check_github_release,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar aplicativo VeloDL");

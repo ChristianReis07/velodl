@@ -6,6 +6,7 @@ import type {
   EngineDownloadProgress,
   EngineStatus,
   EnqueueRequest,
+  GitHubReleaseUpdate,
   VideoInfo,
 } from "../types";
 
@@ -28,6 +29,8 @@ export const api = {
     invoke<DownloadTask[]>("remove_download", { id }),
   clearCompleted: () => invoke<DownloadTask[]>("clear_completed"),
   openFolder: (path: string) => invoke<void>("open_folder", { path }),
+  checkGitHubRelease: () =>
+    invoke<GitHubReleaseUpdate | null>("check_github_release"),
 
   onDownloadUpdated: (cb: (task: DownloadTask) => void): Promise<UnlistenFn> =>
     listen<DownloadTask>("download-updated", (event) => cb(event.payload)),
