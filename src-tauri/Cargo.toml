@@ -1,6 +1,6 @@
 [package]
 name = "velodl"
-version = "0.2.0"
+version = "0.2.1"
 description = "VeloDL - Downloader moderno para YouTube em Rust + Tauri"
 authors = ["VeloDL"]
 edition = "2021"
